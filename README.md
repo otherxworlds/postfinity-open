@@ -15,12 +15,12 @@ Each account also gets a chart of views per post over time.
 Open an AI that can run things on your computer: **Claude Code** (the Code tab in the Claude desktop app, or `claude` in Terminal) or **ChatGPT's Codex** (the Codex app or `codex` in Terminal). Ordinary chat in a browser can't do this. Paste this, with your own brand and accounts:
 
 ```text
-Install PostFinity Open from github.com/otherxworlds/postfinity-open and add my brands
+Install PostFinity Open from github.com/otherxworlds/postfinity-open (follow its AGENTS.md) and add my brands
 ```
 
 It asks for your brand names and the competitor accounts to watch (or suggests some). You can also give them up front: *"…and add my brand My Brand watching @competitor1 and @competitor2"*.
 
-The AI reads the repo's setup notes (`AGENTS.md`), installs `yt-dlp`, scans the accounts and opens the dashboard. Afterwards you can ask it things like "add @another to My Brand" or "what's working for my competitors this week?".
+The AI reads the repo's setup notes (`AGENTS.md`), installs it in a `postfinity-open` folder in your home folder, installs `yt-dlp` if needed, scans the accounts and opens the dashboard. Afterwards you can ask it things like "add @another to My Brand" or "what's working for my competitors this week?".
 
 ## Set it up yourself
 
@@ -29,6 +29,8 @@ You need Python 3 and [yt-dlp](https://github.com/yt-dlp/yt-dlp), which reads th
 ```bash
 brew install yt-dlp
 ```
+
+No Homebrew? Use `python3 -m pip install --user yt-dlp`. If scans start failing, update yt-dlp (`brew upgrade yt-dlp`): TikTok and YouTube change often. On Windows, use `python` where these steps say `python3`.
 
 ## Run it
 
