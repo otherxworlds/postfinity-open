@@ -1,0 +1,5 @@
+# Your data stays on your computer
+brands/
+dashboard/data.js
+.DS_Store
+__pycache__/

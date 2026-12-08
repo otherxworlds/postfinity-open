@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostFinity · Competitor dashboard</title>
+<style>
+  :root {
+    --bg: #0d0d0f; --panel: #151518; --panel-2: #1c1c20; --line: #26262b; --line-2: #33333a;
+    --text: #ececef; --text-2: #a3a3ab; --text-3: #6f6f78;
+    --accent: #f2b84b; --accent-ink: #1a1408; --accent-soft: rgba(242,184,75,.14);
+    --dot: #55555e; --radius: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .app { display: grid; grid-template-columns: 248px 1fr; height: 100vh; }
+
+  /* Sidebar */
+  aside { border-right: 1px solid var(--line); padding: 22px 14px; overflow-y: auto; background: #0b0b0d; }
+  .logo { display: block; font-weight: 800; letter-spacing: -.02em; font-size: 22px; padding: 0 10px 4px; }
+  .logo span { color: var(--accent); }
+  .built { color: var(--text-3); font-size: 12px; padding: 0 10px 18px; }
+  .nav-label { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 14px 10px 6px; }
+  .nav a { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; color: var(--text-2); }
+  .nav a:hover { background: var(--panel); color: var(--text); }
+  .nav a.on { background: var(--panel-2); color: var(--text); }
+  .nav .n { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .nav .hot { color: var(--accent); }
+
+  /* Main */
+  main { overflow-y: auto; padding: 34px 40px 80px; }
+  .crumb { color: var(--text-3); font-size: 13px; margin-bottom: 6px; }
+  .crumb a:hover { color: var(--text); }
+  h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 700; }
+  .desc { color: var(--text-2); max-width: 760px; margin: 0 0 24px; }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { padding: 6px 14px; border-radius: 7px; color: var(--text-2); font-size: 13px; }
+  .seg button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+  .seg button:hover:not(.on) { color: var(--text); }
+  .hint { color: var(--text-3); font-size: 12.5px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); font-size: 12.5px; }
+  .chip.on { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+
+  /* Stat tiles */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 26px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .k { color: var(--text-3); font-size: 12px; }
+  .stat .v { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 18px 14px; }
+  .card { display: block; }
+  .thumb { position: relative; aspect-ratio: 9 / 16; border-radius: var(--radius); overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+  .card:hover .thumb img { transform: scale(1.03); }
+  .thumb .none { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); font-size: 12px; }
+  .thumb .views { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 10px 9px; background: linear-gradient(transparent, rgba(0,0,0,.78)); font-weight: 650; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .thumb .views small { font-weight: 500; font-size: 11.5px; color: #d4d4d8; margin-left: 4px; }
+  .badge { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); }
+  .badge.hot { background: var(--accent); color: var(--accent-ink); }
+  .badge.bd { left: auto; right: 8px; background: rgba(255,255,255,.88); color: #111; }
+  .meta { margin-top: 8px; font-size: 12px; color: var(--text-3); display: flex; justify-content: space-between; gap: 6px; }
+  .meta b { color: var(--text-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cap { margin-top: 3px; font-size: 13px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
+  .eng { margin-top: 4px; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--text-3); padding: 30px 0; }
+
+  /* Brand overview */
+  .brands { display: grid; gap: 14px; }
+  .brow { display: grid; grid-template-columns: 260px 1fr; gap: 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; transition: border-color .2s; }
+  .brow:hover { border-color: var(--line-2); }
+  .brow h2 { font-size: 17px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .brow p { margin: 0 0 12px; color: var(--text-2); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .brow .facts { color: var(--text-3); font-size: 12px; }
+  .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .strip .thumb .views { font-size: 13px; padding: 20px 8px 7px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--text-3); font-weight: 500; font-size: 12px; padding: 0 12px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px; border-bottom: 1px solid var(--line); color: var(--text-2); }
+  td.num, th.num { text-align: right; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: var(--panel); color: var(--text); }
+  td .h { color: var(--text); font-weight: 550; }
+  td .s { color: var(--text-3); font-size: 12px; }
+
+  /* Chart */
+  .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 8px; margin-bottom: 28px; position: relative; }
+  .chart h3, .sec { font-size: 14px; margin: 0 0 4px; font-weight: 600; }
+  .chart .sub { color: var(--text-3); font-size: 12px; margin-bottom: 8px; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-bottom: 6px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  svg text { fill: var(--text-3); font: 11px var(--font); }
+  .tip { position: absolute; pointer-events: none; background: #222227; border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px; font-size: 12px; max-width: 240px; box-shadow: 0 10px 30px rgba(0,0,0,.45); display: none; z-index: 5; }
+  .tip b { font-size: 14px; }
+  .sec { margin: 6px 0 14px; }
+  .note { color: var(--text-3); font-size: 12.5px; margin-top: 26px; }
+  .ig { color: var(--text-2); font-size: 13px; margin-top: 28px; background: var(--panel); border: 1px dashed var(--line-2); border-radius: 12px; padding: 14px 16px; }
+  .ig b { color: var(--text); }
+  /* Forms */
+  .nav a.add { color: var(--text-3); margin-top: 10px; }
+  .nav a.add:hover { color: var(--accent); }
+  .form { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; max-width: 620px; margin-bottom: 26px; }
+  .form h3 { margin: 0 0 4px; font-size: 15px; }
+  .form .sub { color: var(--text-3); font-size: 12.5px; margin-bottom: 14px; }
+  .form label { display: block; color: var(--text-2); font-size: 12.5px; margin: 10px 0 5px; }
+  .form input, .form textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: 9px; padding: 9px 11px; font: inherit; }
+  .form textarea { min-height: 64px; resize: vertical; }
+  .form input:focus, .form textarea:focus { outline: none; border-color: var(--accent); }
+  .btn { display: inline-block; margin-top: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 650; padding: 9px 16px; border-radius: 9px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .msg { margin-top: 10px; font-size: 12.5px; color: var(--text-2); white-space: pre-wrap; }
+  .msg.err { color: #ff8a7a; }
+  .welcome { max-width: 620px; }
+  .welcome ol { color: var(--text-2); padding-left: 20px; }
+  @media (max-width: 900px) { .app { grid-template-columns: 1fr; } aside { display: none; } main { padding: 22px; } .brow { grid-template-columns: 1fr; } .strip { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <a class="logo" href="#/">Post<span>Finity</span></a>
+    <div class="built" id="built"></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="tip" id="tip"></div>
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+const D = window.DASH || { brands: [], built: 0 };
+const DAY = 86400, NOW = Math.floor(Date.now() / 1000);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n) => n == null ? "–" : n >= 1e9 ? +(n / 1e9).toFixed(1) + "B" : n >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : n >= 1e3 ? +(n / 1e3).toFixed(1) + "K" : String(Math.round(n));
+const date = (ts) => ts ? new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "?";
+const ago = (ts) => { if (!ts) return "?"; const d = Math.floor((NOW - ts) / DAY); return d < 1 ? "today" : d === 1 ? "1 day ago" : d < 60 ? d + " days ago" : date(ts); };
+const perDay = (p) => p.views / Math.max((NOW - p.ts) / DAY, 0.5);
+const state = { window: 7, chip: "all" };
+
+function allPosts(b, pick) {
+  const seen = new Map();
+  for (const a of b.accounts) for (const p of pick(a)) if (!seen.has(p.id)) seen.set(p.id, { ...p, acct: a });
+  return [...seen.values()];
+}
+
+function card(p, mode) {
+  const hot = p.x >= 3;
+  const sub = mode === "week" ? `<small>${fmt(perDay(p))}/day</small>` : "";
+  return `<a class="card" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.title)}">
+    <div class="thumb">${p.thumb ? `<img loading="lazy" src="${esc(p.thumb)}" alt="">` : `<div class="none">No preview</div>`}
+      ${p.x != null ? `<span class="badge ${hot ? "hot" : ""}">${p.x}× median</span>` : ""}
+      ${p.breakdown ? `<span class="badge bd">Breakdown</span>` : ""}
+      <div class="views">${fmt(p.views)}${sub}</div></div>
+    <div class="meta"><b>@${esc(p.acct.handle)}</b><span>${ago(p.ts)}</span></div>
+    <div class="cap">${esc(p.title) || "<span style='color:var(--text-3)'>No caption</span>"}</div>
+    <div class="eng">♥ ${fmt(p.likes)} · 💬 ${fmt(p.comments)}${p.saves != null ? " · saves " + fmt(p.saves) : ""}${p.dur ? " · " + p.dur + "s" : ""}</div>
+  </a>`;
+}
+
+function nav(active) {
+  const hotCount = (b) => allPosts(b, (a) => a.featured).filter((p) => p.ts && NOW - p.ts < 7 * DAY && p.x >= 3).length;
+  $("#nav").innerHTML = `<a href="#/" class="${active === "" ? "on" : ""}">All brands</a>
+    <div class="nav-label">Brands</div>` +
+    D.brands.map((b) => { const h = hotCount(b); return `<a href="#/b/${b.slug}" class="${active === b.slug ? "on" : ""}"><span>${esc(b.name)}</span>
+      <span class="n ${h ? "hot" : ""}">${h ? h + " new hit" + (h > 1 ? "s" : "") : b.accounts.length || ""}</span></a>`; }).join("") +
+    `<a href="#/new" class="add ${active === "new" ? "on" : ""}">+ New brand</a>`;
+  $("#built").textContent = D.brands.length ? "Data built " + ago(D.built) : "No brands yet";
+}
+
+function overview() {
+  nav("");
+  const rows = D.brands.map((b) => {
+    const week = allPosts(b, (a) => a.featured).filter((p) => p.ts && NOW - p.ts < 7 * DAY).sort((x, y) => perDay(y) - perDay(x));
+    const pool = week.length >= 6 ? week : week.concat(allPosts(b, (a) => a.top).filter((p) => !week.some((w) => w.id === p.id)).sort((x, y) => (y.x || 0) - (x.x || 0)));
+    const strip = pool.slice(0, 6).map((p) => card(p, week.includes(p) ? "week" : "")).join("");
+    return `<div class="brow"><a href="#/b/${b.slug}"><h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p>
+      <div class="facts">${b.accounts.length} accounts scanned · ${week.length} posts this week${b.instagram.length ? ` · ${b.instagram.length} on Instagram` : ""}</div></a>
+      <div class="strip">${strip || `<div class="empty">No accounts yet. <a href="#/b/${b.slug}/accounts" style="color:var(--accent)">Add the competitors to watch →</a></div>`}</div></div>`;
+  }).join("");
+  if (!D.brands.length) return welcome();
+  const nb = D.brands.length;
+  $("#main").innerHTML = `<h1>All brands</h1><p class="desc">Your ${nb} brand${nb > 1 ? "s" : ""} and the competitors you watch. Thumbnails show this week's best posts across each brand's competitors (filled with all-time outliers when the week is quiet). Click a post to open it.</p><div class="brands">${rows}</div>`;
+}
+
+function brand(slug, tab) {
+  const b = D.brands.find((x) => x.slug === slug);
+  if (!b) return overview();
+  nav(slug);
+  tab = tab || (b.accounts.length ? "week" : "accounts");
+  const accts = b.accounts;
+  const tabs = [["week", "This week"], ["outliers", "Outliers"], ["top", "Best of all time"], ["accounts", "Accounts"]];
+  let body = "", controls = "";
+  const chips = accts.length > 1 ? `<div class="chips">${[["all", "All accounts"], ...accts.map((a) => [a.key, "@" + a.handle])].map(([k, l]) => `<button class="chip ${state.chip === k ? "on" : ""}" data-chip="${k}">${esc(l)}</button>`).join("")}</div>` : "";
+  const filt = (ps) => state.chip === "all" ? ps : ps.filter((p) => p.acct.key === state.chip);
+  if (tab === "accounts") {
+    body = addAccountForm(b) + (accts.length ? `<table><thead><tr><th>Account</th><th class="num">Posts</th><th class="num">Median views</th><th class="num">Best</th><th class="num">Outliers</th><th>Last post</th><th>Scanned</th></tr></thead><tbody>` +
+      [...accts].sort((x, y) => y.median - x.median).map((a) => `<tr class="click" data-acct="${a.key}"><td><div class="h">@${esc(a.handle)}</div><div class="s">${esc(a.note || a.platform)}</div></td>
+        <td class="num">${a.count}</td><td class="num">${fmt(a.median)}</td><td class="num">${fmt(a.best)}</td><td class="num">${a.outliers}</td><td>${ago(a.last)}</td><td>${esc(a.scanned)}</td></tr>`).join("") + `</tbody></table>` : "");
+  } else if (!accts.length) body = `<div class="empty">No accounts yet. <a href="#/b/${b.slug}/accounts" style="color:var(--accent)">Add the competitors to watch →</a></div>`;
+  else if (tab === "week") {
+    controls = `<div class="seg">${[7, 14, 30].map((d) => `<button class="${state.window === d ? "on" : ""}" data-win="${d}">${d} days</button>`).join("")}</div><span class="hint">Posted in the window, ranked by views per day since posting.</span>`;
+    const ps = filt(allPosts(b, (a) => a.featured)).filter((p) => p.ts && NOW - p.ts < state.window * DAY).sort((x, y) => perDay(y) - perDay(x));
+    body = chips + `<div style="height:16px"></div>` + (ps.length ? `<div class="grid">${ps.map((p) => card(p, "week")).join("")}</div>` : `<div class="empty">No posts from these accounts in the last ${state.window} days.</div>`);
+  } else if (tab === "outliers") {
+    controls = `<span class="hint">Posts at 3× or more of their own account's median views: they beat that creator's usual, so they're the ones worth studying.</span>`;
+    const ps = filt(allPosts(b, (a) => a.featured)).filter((p) => p.x >= 3).sort((x, y) => y.x - x.x);
+    body = chips + `<div style="height:16px"></div>` + (ps.length ? `<div class="grid">${ps.map((p) => card(p)).join("")}</div>` : `<div class="empty">No outliers.</div>`);
+  } else if (tab === "top") {
+    controls = `<span class="hint">Most-viewed posts in each account's scanned history.</span>`;
+    const ps = filt(allPosts(b, (a) => a.top)).sort((x, y) => y.views - x.views).slice(0, 60);
+    body = chips + `<div style="height:16px"></div><div class="grid">${ps.map((p) => card(p)).join("")}</div>`;
+  }
+  const ig = b.instagram.length ? `<div class="ig"><b>Also on Instagram (not scanned yet):</b> ${b.instagram.map(esc).join(", ")}</div>` : "";
+  $("#main").innerHTML = `<div class="crumb"><a href="#/">All brands</a> / ${esc(b.name)}</div><h1>${esc(b.name)}</h1><p class="desc">${esc(b.desc)}</p>
+    <div class="bar"><div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>${controls}</div>${body}${ig}`;
+  $("#main").querySelectorAll("[data-tab]").forEach((el) => el.onclick = () => location.hash = `#/b/${slug}/${el.dataset.tab}`);
+  $("#main").querySelectorAll("[data-win]").forEach((el) => el.onclick = () => { state.window = +el.dataset.win; brand(slug, tab); });
+  $("#main").querySelectorAll("[data-chip]").forEach((el) => el.onclick = () => { state.chip = el.dataset.chip; brand(slug, tab); });
+  $("#main").querySelectorAll("[data-acct]").forEach((el) => el.onclick = () => location.hash = `#/b/${slug}/a/${el.dataset.acct}`);
+  if (tab === "accounts") wireAccountForm(b);
+}
+
+function account(slug, key) {
+  const b = D.brands.find((x) => x.slug === slug); const a = b && b.accounts.find((x) => x.key === key);
+  if (!a) return brand(slug);
+  nav(slug);
+  const posts = new Map([...a.top, ...a.featured].map((p) => [p.id, { ...p, acct: a }]));
+  const week = [...posts.values()].filter((p) => p.ts && NOW - p.ts < 7 * DAY).length;
+  $("#main").innerHTML = `<div class="crumb"><a href="#/">All brands</a> / <a href="#/b/${slug}/accounts">${esc(b.name)}</a> / @${esc(a.handle)}</div>
+    <h1>@${esc(a.handle)}</h1><p class="desc">${esc(a.note)} · <a href="${esc(a.profile)}" target="_blank" rel="noopener" style="color:var(--accent)">Open profile ↗</a></p>
+    <div class="stats">
+      <div class="stat"><div class="k">Posts scanned</div><div class="v">${a.count}</div></div>
+      <div class="stat"><div class="k">Median views</div><div class="v">${fmt(a.median)}</div></div>
+      <div class="stat"><div class="k">Best post</div><div class="v">${fmt(a.best)}</div></div>
+      <div class="stat"><div class="k">Outliers (3×+)</div><div class="v">${a.outliers}</div></div>
+      <div class="stat"><div class="k">Last post</div><div class="v" style="font-size:17px;padding-top:4px">${ago(a.last)}</div></div>
+    </div>
+    <div class="chart"><h3>Views per post over time</h3><div class="sub">Each dot is a post. Log scale. Dashed line is the median. Hover for details, click to open.</div>
+      <div class="legend"><span><i style="background:var(--dot)"></i>Post</span><span><i style="background:var(--accent)"></i>Outlier (3× median or more)</span></div>
+      <div id="plot"></div></div>
+    <div class="sec">Best of all time</div><div class="grid">${a.top.map((p) => card({ ...p, acct: a })).join("")}</div>
+    <p class="note">Scanned ${esc(a.scanned)} from ${date(a.first)} to ${date(a.last)}. To rescan, add the same profile again on the brand's Accounts tab.</p>`;
+  plot(a, posts);
+}
+
+function plot(a, posts) {
+  const el = $("#plot"); const W = el.clientWidth || 900, H = 300, m = { l: 48, r: 14, t: 10, b: 28 };
+  const pts = a.points.filter((p) => p[1] > 0);
+  if (!pts.length) { el.innerHTML = `<div class="empty">No dated posts.</div>`; return; }
+  const t0 = Math.min(...pts.map((p) => p[0])), t1 = Math.max(...pts.map((p) => p[0]));
+  const v0 = Math.log10(Math.max(1, Math.min(...pts.map((p) => p[1])))), v1 = Math.log10(Math.max(...pts.map((p) => p[1])));
+  const lo = Math.floor(v0), hi = Math.ceil(v1 === lo ? v1 + 1 : v1);
+  const X = (t) => m.l + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - m.l - m.r);
+  const Y = (v) => H - m.b - (Math.log10(Math.max(1, v)) - lo) / (hi - lo) * (H - m.t - m.b);
+  let g = "";
+  for (let e = lo; e <= hi; e++) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}" stroke="#222227"/><text x="${m.l - 8}" y="${Y(10 ** e) + 4}" text-anchor="end">${fmt(10 ** e)}</text>`;
+  const ticks = 5; for (let i = 0; i <= ticks; i++) { const t = t0 + (t1 - t0) * i / ticks; g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${new Date(t * 1000).toLocaleDateString("en-GB", { month: "short", year: "2-digit" })}</text>`; }
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(a.median)}" y2="${Y(a.median)}" stroke="#8a8a93" stroke-dasharray="4 4"/><text x="${W - m.r}" y="${Y(a.median) - 6}" text-anchor="end">median ${fmt(a.median)}</text>`;
+  const sorted = [...pts].sort((p, q) => (p[1] >= 3 * a.median) - (q[1] >= 3 * a.median));
+  for (const [t, v, id] of sorted) {
+    const hot = v >= 3 * a.median;
+    g += `<g class="pt" data-id="${id}" data-t="${t}" data-v="${v}" style="cursor:pointer"><circle cx="${X(t)}" cy="${Y(v)}" r="10" fill="transparent"/><circle cx="${X(t)}" cy="${Y(v)}" r="${hot ? 5 : 4}" fill="${hot ? "var(--accent)" : "var(--dot)"}" stroke="var(--panel)" stroke-width="2"/></g>`;
+  }
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  const tip = $("#tip");
+  el.querySelectorAll(".pt").forEach((n) => {
+    const p = posts.get(n.dataset.id); const v = +n.dataset.v, t = +n.dataset.t;
+    n.onmousemove = (e) => {
+      tip.style.display = "block";
+      tip.innerHTML = `${p && p.thumb ? `<img src="${esc(p.thumb)}" style="width:72px;border-radius:6px;float:left;margin-right:9px">` : ""}<b>${fmt(v)}</b> views · ${(v / a.median).toFixed(1)}× median<br><span style="color:var(--text-3)">${date(t)}</span>${p ? `<div style="margin-top:4px;color:var(--text-2)">${esc(p.title.slice(0, 90))}</div>` : ""}`;
+      const x = Math.min(e.clientX + 14, innerWidth - 260), y = Math.min(e.clientY + 14, innerHeight - 140);
+      tip.style.left = x + "px"; tip.style.top = y + "px";
+    };
+    n.onmouseleave = () => tip.style.display = "none";
+    n.onclick = () => window.open(`https://www.${a.platform === "tiktok" ? "tiktok.com/@" + a.handle + "/video/" : "youtube.com/shorts/"}${n.dataset.id}`, "_blank");
+  });
+}
+
+// ---- Adding brands and accounts (needs tools/serve.py) ----
+let HAS_SERVER = false;
+const serverReady = fetch("/api/ping").then((r) => { HAS_SERVER = r.ok; }).catch(() => {});
+const noServer = () => `<div class="msg err">Adding needs the local server. In Terminal, in this folder, run <code>python3 tools/serve.py</code> and open http://localhost:8765/</div>`;
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+
+function welcome() {
+  $("#main").innerHTML = `<div class="welcome"><h1>Welcome to PostFinity</h1>
+    <p class="desc">Watch your competitors' TikTok and YouTube Shorts accounts and see which posts beat their usual: the best of all time, the outliers and this week's best.</p>
+    <ol><li>Add a brand (yours, or one you make content for).</li><li>Add the competitor accounts it should watch.</li><li>PostFinity scans them and ranks their posts.</li></ol>
+    <a class="btn" href="#/new">+ Add your first brand</a></div>`;
+}
+
+function newBrand() {
+  nav("new");
+  $("#main").innerHTML = `<div class="crumb"><a href="#/">All brands</a> / New brand</div><h1>New brand</h1>
+    <form class="form" id="nbf"><label>Brand name</label><input name="name" required maxlength="60" placeholder="e.g. Acme Coffee" autofocus>
+      <label>One-line description (optional)</label><textarea name="desc" maxlength="400" placeholder="What the brand is and who it's for"></textarea>
+      <button class="btn" type="submit">Create brand</button><div class="msg" id="nbm"></div></form>`;
+  $("#nbf").onsubmit = async (e) => {
+    e.preventDefault(); await serverReady;
+    const f = e.target, m = $("#nbm");
+    if (!HAS_SERVER) { m.outerHTML = noServer(); return; }
+    f.querySelector("button").disabled = true; m.className = "msg"; m.textContent = "Creating…";
+    try {
+      const r = await post("/api/brand", { name: f.name.value, desc: f.desc.value });
+      location.hash = `#/b/${r.slug}/accounts`; location.reload();
+    } catch (err) { m.className = "msg err"; m.textContent = err.message; f.querySelector("button").disabled = false; }
+  };
+}
+
+function addAccountForm(b) {
+  return `<form class="form" id="aaf"><h3>Add an account to watch</h3>
+    <div class="sub">A TikTok or YouTube profile, or any video link from it. Scanning takes up to a minute or two.</div>
+    <label>Profile link</label><input name="url" required placeholder="https://www.tiktok.com/@duolingo">
+    <label>Note (optional)</label><input name="note" maxlength="200" placeholder="e.g. Main competitor, same audience">
+    <button class="btn" type="submit">Add and scan</button><div class="msg" id="aam"></div></form>`;
+}
+
+function wireAccountForm(b) {
+  $("#aaf").onsubmit = async (e) => {
+    e.preventDefault(); await serverReady;
+    const f = e.target, m = $("#aam"), btn = f.querySelector("button");
+    if (!HAS_SERVER) { m.outerHTML = noServer(); return; }
+    btn.disabled = true; m.className = "msg"; m.textContent = "Scanning…";
+    try {
+      const r = await post("/api/account", { brand: b.slug, url: f.url.value, note: f.note.value });
+      m.textContent = `Scanning ${r.url}…`;
+      for (;;) {
+        await new Promise((res) => setTimeout(res, 2500));
+        const j = await (await fetch("/api/job?id=" + r.job)).json();
+        if (j.status === "done") { location.reload(); return; }
+        if (j.status !== "running") throw new Error("The scan failed.\n" + (j.log || ""));
+      }
+    } catch (err) { m.className = "msg err"; m.textContent = err.message; btn.disabled = false; }
+  };
+}
+
+function route() {
+  $("#tip").style.display = "none";
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (parts[0] === "new") newBrand();
+  else if (parts[0] === "b" && parts[2] === "a") account(parts[1], parts[3]);
+  else if (parts[0] === "b") { if (state.slug !== parts[1]) state.chip = "all"; state.slug = parts[1]; brand(parts[1], parts[2]); }
+  else overview();
+  $("main").scrollTop = 0;
+}
+addEventListener("hashchange", route);
+addEventListener("resize", () => { if (location.hash.includes("/a/")) route(); });
+route();
+</script>
+</body>
+</html>
