@@ -54,8 +54,23 @@ def add_profile(slug, url, note=""):
         return
     if "## Profiles to watch" not in text:
         text = text.rstrip() + "\n\n## Profiles to watch\n\n"
-    text = text.rstrip() + "\n" + f"- {url}" + (f": {note.strip()}" if note.strip() else "") + "\n"
+    text = text.rstrip()
+    text += ("\n\n" if text.endswith("## Profiles to watch") else "\n") + f"- {url}" + (f": {note.strip()}" if note.strip() else "") + "\n"
     md.write_text(text)
+
+
+def create_brand(name, desc=""):
+    """Create brands/SLUG/brand.md; returns (slug, error)."""
+    name = re.sub(r"\s+", " ", str(name or "")).strip()[:60]
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    if not slug:
+        return None, "Give the brand a name"
+    if (BRANDS / slug).exists():
+        return slug, f"A brand called {name} already exists"
+    desc = re.sub(r"\s+", " ", str(desc or "")).strip()[:400]
+    (BRANDS / slug).mkdir(parents=True)
+    (BRANDS / slug / "brand.md").write_text(f"# {name}\n\n" + (f"{desc}\n\n" if desc else "") + "## Profiles to watch\n\n")
+    return slug, None
 
 
 def run_account(jid, slug, url):
@@ -104,16 +119,9 @@ class Handler(SimpleHTTPRequestHandler):
         except json.JSONDecodeError:
             return self.send_json(400, {"error": "bad json"})
         if path == "/api/brand":
-            name = re.sub(r"\s+", " ", str(d.get("name") or "")).strip()[:60]
-            slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-            if not slug:
-                return self.send_json(400, {"error": "Give the brand a name"})
-            if (BRANDS / slug).exists():
-                return self.send_json(400, {"error": f"A brand called {name} already exists"})
-            desc = re.sub(r"\s+", " ", str(d.get("desc") or "")).strip()[:400]
-            (BRANDS / slug).mkdir(parents=True)
-            (BRANDS / slug / "brand.md").write_text(f"# {name}\n\n{desc}\n\n## Profiles to watch\n\n" if desc
-                                                     else f"# {name}\n\n## Profiles to watch\n\n")
+            slug, err = create_brand(d.get("name"), d.get("desc"))
+            if err:
+                return self.send_json(400, {"error": err})
             rebuild()
             return self.send_json(200, {"slug": slug})
         if path == "/api/account":
