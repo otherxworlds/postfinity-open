@@ -25,6 +25,12 @@ ask in one short message:
 - the competitor accounts each brand should watch (TikTok handles, or TikTok/YouTube links). If they don't
   know, offer to suggest a few accounts in the same niche and confirm them before scanning.
 
+If you can already see the user's projects (for example a list of their recent project folders, or the folder
+you're running in), suggest the ones that look like apps, products or brands as brands to add, by name, and let
+them pick. Group folders that are clearly the same brand (e.g. `MyApp-Web` and `MyApp-iOS`). Don't search their
+disk for projects. Once they pick one, you may read that project's README to write its one-line description and
+to suggest competitors in its niche.
+
 Don't report setup steps that needed nothing. Only mention something you actually installed, or a problem.
 
 Then add every brand as below and open the dashboard.
