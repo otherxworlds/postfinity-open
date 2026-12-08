@@ -37,6 +37,14 @@
   .crumb a:hover { color: var(--text); }
   h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 700; }
   .desc { color: var(--text-2); max-width: 760px; margin: 0 0 24px; }
+  .ttl { display: flex; align-items: baseline; gap: 12px; }
+  .rename { font-size: 13px; color: var(--text-3); padding: 2px 0; }
+  .rename:hover { color: var(--text); }
+  .rnf { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; max-width: 620px; }
+  .rnf input { flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--accent); border-radius: 9px; padding: 6px 11px; font: 700 24px/1.2 var(--font); letter-spacing: -.02em; outline: none; }
+  .rnf .btn { margin-top: 0; }
+  .rnf .cancel { color: var(--text-3); padding: 9px 6px; }
+  .rnf .cancel:hover { color: var(--text); }
   .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 22px; }
   .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
   .seg button { padding: 6px 14px; border-radius: 7px; color: var(--text-2); font-size: 13px; }
@@ -172,7 +180,7 @@ function nav(active) {
     D.brands.map((b) => { const h = hotCount(b); return `<a href="#/b/${b.slug}" class="${active === b.slug ? "on" : ""}"><span>${esc(b.name)}</span>
       <span class="n ${h ? "hot" : ""}">${h ? h + " new hit" + (h > 1 ? "s" : "") : b.accounts.length || ""}</span></a>`; }).join("") +
     `<a href="#/new" class="add ${active === "new" ? "on" : ""}">+ New brand</a>`;
-  $("#built").textContent = D.brands.length ? "Data built " + ago(D.built) : "No brands yet";
+  $("#built").textContent = "Never run out of content ideas.";
 }
 
 function overview() {
@@ -219,13 +227,33 @@ function brand(slug, tab) {
     body = chips + `<div style="height:16px"></div><div class="grid">${ps.map((p) => card(p)).join("")}</div>`;
   }
   const ig = b.instagram.length ? `<div class="ig"><b>Also on Instagram (not scanned yet):</b> ${b.instagram.map(esc).join(", ")}</div>` : "";
-  $("#main").innerHTML = `<div class="crumb"><a href="#/">All brands</a> / ${esc(b.name)}</div><h1>${esc(b.name)}</h1><p class="desc">${esc(b.desc)}</p>
+  $("#main").innerHTML = `<div class="crumb"><a href="#/">All brands</a> / ${esc(b.name)}</div><div class="ttl" id="bname"><h1>${esc(b.name)}</h1><button class="rename" id="rn" aria-label="Rename this brand">Rename</button></div><p class="desc">${esc(b.desc)}</p>
     <div class="bar"><div class="seg">${tabs.map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>${controls}</div>${body}${ig}`;
   $("#main").querySelectorAll("[data-tab]").forEach((el) => el.onclick = () => location.hash = `#/b/${slug}/${el.dataset.tab}`);
   $("#main").querySelectorAll("[data-win]").forEach((el) => el.onclick = () => { state.window = +el.dataset.win; brand(slug, tab); });
   $("#main").querySelectorAll("[data-chip]").forEach((el) => el.onclick = () => { state.chip = el.dataset.chip; brand(slug, tab); });
   $("#main").querySelectorAll("[data-acct]").forEach((el) => el.onclick = () => location.hash = `#/b/${slug}/a/${el.dataset.acct}`);
   if (tab === "accounts") wireAccountForm(b);
+  $("#rn").onclick = () => renameBrand(b);
+}
+
+function renameBrand(b) {
+  const h = $("#bname");
+  h.outerHTML = `<form class="rnf" id="rnf"><input name="name" maxlength="60" required value="${esc(b.name)}" aria-label="Brand name">
+    <button class="btn" type="submit">Save</button><button class="cancel" type="button">Cancel</button></form><div class="msg" id="rnm"></div>`;
+  const f = $("#rnf"), m = $("#rnm"), cancel = () => route();
+  f.name.focus(); f.name.select();
+  f.querySelector(".cancel").onclick = cancel;
+  f.name.onkeydown = (e) => { if (e.key === "Escape") cancel(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); await serverReady;
+    if (!HAS_SERVER) { m.outerHTML = noServer(); return; }
+    const name = f.name.value.trim();
+    if (name === b.name) return cancel();
+    f.querySelector(".btn").disabled = true; m.className = "msg"; m.textContent = "Saving…";
+    try { await post("/api/rename", { brand: b.slug, name }); location.reload(); }
+    catch (err) { m.className = "msg err"; m.textContent = err.message; f.querySelector(".btn").disabled = false; }
+  };
 }
 
 function account(slug, key) {

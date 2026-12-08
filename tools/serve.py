@@ -5,6 +5,7 @@ Usage: python3 tools/serve.py [--port 8765]   then open http://localhost:8765/
 
 Same as a plain static server, plus:
   POST /api/brand   {"name", "desc"}           creates brands/SLUG/brand.md; returns {"slug"}
+  POST /api/rename  {"brand", "name"}          changes the brand's display name (its folder stays the same)
   POST /api/account {"brand", "url", "note"}   adds a TikTok/YouTube profile to the brand's brand.md and
                                                scans it with tools/scan-profile.py; returns {"job"}
   GET  /api/job?id=ID                          {"status": running|done|failed, "log": ...}
@@ -73,6 +74,22 @@ def create_brand(name, desc=""):
     return slug, None
 
 
+def rename_brand(slug, name):
+    """Change the "# Name" line at the top of brand.md; returns an error or None. The folder keeps its slug."""
+    name = re.sub(r"\s+", " ", str(name or "")).strip()[:60]
+    if not name:
+        return "Give the brand a name"
+    md = BRANDS / slug / "brand.md"
+    lines = md.read_text().splitlines()
+    i = next((n for n, l in enumerate(lines) if l.startswith("# ")), None)
+    if i is None:
+        lines.insert(0, f"# {name}")
+    else:
+        lines[i] = f"# {name}"
+    md.write_text("\n".join(lines) + "\n")
+    return None
+
+
 def run_account(jid, slug, url):
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "scan-profile.py"), slug, url],
                        capture_output=True, text=True, cwd=ROOT, timeout=900)
@@ -124,6 +141,15 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(400, {"error": err})
             rebuild()
             return self.send_json(200, {"slug": slug})
+        if path == "/api/rename":
+            slug = str(d.get("brand") or "")
+            if not known_brand(slug):
+                return self.send_json(400, {"error": "unknown brand"})
+            err = rename_brand(slug, d.get("name"))
+            if err:
+                return self.send_json(400, {"error": err})
+            rebuild()
+            return self.send_json(200, {"ok": True})
         if path == "/api/account":
             slug, url = str(d.get("brand") or ""), profile_url(str(d.get("url") or ""))
             if not known_brand(slug):

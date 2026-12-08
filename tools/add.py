@@ -26,6 +26,13 @@ def main():
     a = ap.parse_args()
 
     slug = re.sub(r"[^a-z0-9]+", "-", a.brand.lower()).strip("-")
+    if not (BRANDS / slug / "brand.md").exists():  # a renamed brand keeps its folder: match its display name too
+        want = a.brand.strip().lower()
+        for md in BRANDS.glob("*/brand.md") if BRANDS.exists() else []:
+            first = next((l[2:].strip() for l in md.read_text().splitlines() if l.startswith("# ")), "")
+            if first.lower() == want:
+                slug = md.parent.name
+                break
     if not (BRANDS / slug / "brand.md").exists():
         slug, err = create_brand(a.brand, a.desc)
         if err:
