@@ -15,10 +15,10 @@ Each account also gets a chart of views per post over time.
 Open an AI that can run things on your computer: **Claude Code** (the Code tab in the Claude desktop app, or `claude` in Terminal) or **ChatGPT's Codex** (the Codex app or `codex` in Terminal). Ordinary chat in a browser can't do this. Paste this, with your own brand and accounts:
 
 ```text
-Set up PostFinity Open from https://github.com/otherxworlds/postfinity-open on my computer
-(clone it into my Documents folder), install what it needs, then add my brand "My Brand"
-watching @competitor1 and @competitor2, and open the dashboard.
+Install PostFinity Open from github.com/otherxworlds/postfinity-open and add my brands
 ```
+
+It asks for your brand names and the competitor accounts to watch (or suggests some). You can also give them up front: *"…and add my brand My Brand watching @competitor1 and @competitor2"*.
 
 The AI reads the repo's setup notes (`AGENTS.md`), installs `yt-dlp`, scans the accounts and opens the dashboard. Afterwards you can ask it things like "add @another to My Brand" or "what's working for my competitors this week?".
 

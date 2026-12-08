@@ -12,9 +12,20 @@ explain in plain words, and keep answers short.
    Homebrew, otherwise `python3 -m pip install --user yt-dlp`. Ask before installing.
 3. No other packages, keys or accounts are needed. Everything stays on this computer.
 
+## First run
+
+If the user just asked to install it ("install PostFinity Open and add my brands"), do the setup above, then
+ask in one short message:
+
+- the name of each brand (theirs, or ones they make content for), with an optional one-line description;
+- the competitor accounts each brand should watch (TikTok handles, or TikTok/YouTube links). If they don't
+  know, offer to suggest a few accounts in the same niche and confirm them before scanning.
+
+Then add every brand as below and open the dashboard.
+
 ## When the user gives you a brand and handles
 
-Run one command from the repo folder. It creates the brand if needed, scans each account and rebuilds the
+Run one command from the repo folder for each brand. It creates the brand if needed, scans each account and rebuilds the
 dashboard:
 
 ```bash
