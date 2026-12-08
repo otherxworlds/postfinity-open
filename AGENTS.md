@@ -25,6 +25,8 @@ ask in one short message:
 - the competitor accounts each brand should watch (TikTok handles, or TikTok/YouTube links). If they don't
   know, offer to suggest a few accounts in the same niche and confirm them before scanning.
 
+Don't report setup steps that needed nothing. Only mention something you actually installed, or a problem.
+
 Then add every brand as below and open the dashboard.
 
 ## When the user gives you a brand and handles
