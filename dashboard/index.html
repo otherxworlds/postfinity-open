@@ -316,9 +316,14 @@ function plot(a, posts) {
 let HAS_SERVER = false;
 const serverReady = fetch("/api/ping").then((r) => { HAS_SERVER = r.ok; }).catch(() => {});
 const noServer = () => `<div class="msg err">Adding needs the local server. In Terminal, in this folder, run <code>python3 tools/serve.py</code> and open http://localhost:8765/</div>`;
-async function post(url, body) {
-  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+// The server only takes POSTs that carry its pass (made at each start; see tools/serve.py).
+let pass = null;
+const getPass = () => pass || (pass = fetch("/api/session").then((r) => r.ok ? r.json() : {}).then((d) => d.token || "").catch(() => ""));
+async function post(url, body, retried) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-PF-Token": await getPass() }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (j.error === "session" && !retried) { pass = null; return post(url, body, true); }
+  if (j.error) throw new Error(j.message || j.error); return j;
 }
 
 function welcome() {

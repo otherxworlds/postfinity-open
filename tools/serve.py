@@ -9,11 +9,14 @@ Same as a plain static server, plus:
   POST /api/account {"brand", "url", "note"}   adds a TikTok/YouTube profile to the brand's brand.md and
                                                scans it with tools/scan-profile.py; returns {"job"}
   GET  /api/job?id=ID                          {"status": running|done|failed, "log": ...}
-Only listens on 127.0.0.1.
+Only listens on 127.0.0.1, and only takes orders from its own dashboard: the Host header must be localhost,
+other websites are refused, and every POST must carry a pass made at each start (GET /api/session).
 """
 import argparse
+import hmac
 import json
 import re
+import secrets
 import subprocess
 import sys
 import threading
@@ -101,7 +104,36 @@ def known_brand(slug):
     return bool(re.fullmatch(r"[a-z0-9-]+", slug)) and (BRANDS / slug / "brand.md").exists()
 
 
+# A random pass made at each start. Only the dashboard can read it (other websites can't read this server's
+# replies), so a POST that carries it came from the dashboard.
+TOKEN = secrets.token_urlsafe(24)
+
+
 class Handler(SimpleHTTPRequestHandler):
+    def own_hosts(self):
+        port = self.server.server_address[1]
+        return {f"localhost:{port}", f"127.0.0.1:{port}"}
+
+    def host_ok(self):
+        if (self.headers.get("Host") or "").lower() in self.own_hosts():
+            return True
+        self.send_json(403, {"error": "This server only answers http://localhost."})
+        return False
+
+    def caller_ok(self):
+        origin = (self.headers.get("Origin") or "").lower()
+        if origin and origin.removeprefix("http://") not in self.own_hosts():
+            self.send_json(403, {"error": "Requests from other websites are refused."})
+            return False
+        if not hmac.compare_digest(self.headers.get("X-PF-Token") or "", TOKEN):
+            self.send_json(403, {"error": "session", "message": "Reload the dashboard and try again."})
+            return False
+        return True
+
+    def do_HEAD(self):
+        if self.host_ok():
+            super().do_HEAD()
+
     def end_headers(self):
         if self.path.split("?")[0].endswith((".html", ".js", "/")):
             self.send_header("Cache-Control", "no-cache")
@@ -116,7 +148,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if not self.host_ok():
+            return
         u = urlparse(self.path)
+        if any(part.startswith(".") for part in u.path.split("/")):
+            return self.send_json(404, {"error": "not found"})  # never serve .git and other hidden files
+        if u.path == "/api/session":
+            return self.send_json(200, {"token": TOKEN})
         if u.path in ("/", "/index.html"):
             self.send_response(302)
             self.send_header("Location", "/dashboard/")
@@ -130,6 +168,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not (self.host_ok() and self.caller_ok()):
+            return
         path = urlparse(self.path).path
         try:
             d = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
