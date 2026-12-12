@@ -195,7 +195,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not known_brand(slug):
                 return self.send_json(400, {"error": "unknown brand"})
             if not url:
-                return self.send_json(400, {"error": "Use a TikTok or YouTube profile link, e.g. https://www.tiktok.com/@duolingo"})
+                return self.send_json(400, {"error": "Use a TikTok or YouTube profile link, e.g. https://www.tiktok.com/@competitor"})
             add_profile(slug, url, str(d.get("note") or "")[:200])
             jid = uuid.uuid4().hex[:10]
             JOBS[jid] = {"status": "running", "log": ""}
