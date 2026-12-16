@@ -36,8 +36,8 @@ def parse_brand_md(path):
             desc = l.strip()
             break
     notes = {}
-    for m in re.finditer(r"https://www\.(tiktok|youtube)\.com/@([A-Za-z0-9._-]+):?\s*(.*)", text):
-        notes[f"{m.group(1)}-{m.group(2)}"] = re.sub(r"\s*\([^)]*\)\s*$", "", m.group(3)).strip()
+    for m in re.finditer(r"https://www\.(tiktok|youtube)\.com/@([A-Za-z0-9._-]+)(?::[ \t]*(.*))?", text):
+        notes[f"{m.group(1)}-{m.group(2)}"] = re.sub(r"\s*\([^)]*\)\s*$", "", m.group(3) or "").strip()
     instagram = []
     m = re.search(r"### Instagram.*?\n\n(.+?)\n", text, re.S)
     if m:
