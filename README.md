@@ -2,6 +2,8 @@
 
 See which posts are working for your competitors on TikTok and YouTube Shorts.
 
+![The PostFinity Open dashboard: each brand's competitors and their best posts this week](docs/dashboard.jpg)
+
 Add a brand, add the competitor accounts it should watch, and PostFinity ranks their posts:
 
 - **This week:** posted in the last 7, 14 or 30 days, ranked by views per day.
