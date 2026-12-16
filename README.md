@@ -40,7 +40,7 @@ python3 tools/serve.py
 
 Then open http://localhost:8765/ and click **+ New brand**. On the brand's **Accounts** tab, paste a TikTok or YouTube profile link (or any video link from it) and click **Add and scan**. Adding the same profile again rescans it.
 
-Everything stays on your computer: brands and scans are saved in `brands/`, one folder per brand.
+Everything stays on your computer: brands and scans are saved in `brands/`, one folder per brand. The only thing ever sent to us is your email, and only if you choose **Get updates** in the sidebar.
 
 ## Command line
 
