@@ -14,6 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):  # print UTF-8 everywhere, Windows included (captions have emoji)
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from serve import BRANDS, ROOT, add_profile, create_brand, profile_url, rebuild  # noqa: E402
 
@@ -29,7 +33,7 @@ def main():
     if not (BRANDS / slug / "brand.md").exists():  # a renamed brand keeps its folder: match its display name too
         want = a.brand.strip().lower()
         for md in BRANDS.glob("*/brand.md") if BRANDS.exists() else []:
-            first = next((l[2:].strip() for l in md.read_text().splitlines() if l.startswith("# ")), "")
+            first = next((l[2:].strip() for l in md.read_text(encoding="utf-8").splitlines() if l.startswith("# ")), "")
             if first.lower() == want:
                 slug = md.parent.name
                 break

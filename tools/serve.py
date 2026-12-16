@@ -24,6 +24,10 @@ import uuid
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+for _s in (sys.stdout, sys.stderr):  # print UTF-8 everywhere, Windows included (captions have emoji)
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,14 +57,14 @@ def profile_url(url):
 def add_profile(slug, url, note=""):
     """Add the profile to the "Profiles to watch" list in brand.md (once)."""
     md = BRANDS / slug / "brand.md"
-    text = md.read_text()
+    text = md.read_text(encoding="utf-8")
     if re.search(re.escape(url) + r"(?![A-Za-z0-9._-])", text):
         return
     if "## Profiles to watch" not in text:
         text = text.rstrip() + "\n\n## Profiles to watch\n\n"
     text = text.rstrip()
     text += ("\n\n" if text.endswith("## Profiles to watch") else "\n") + f"- {url}" + (f": {note.strip()}" if note.strip() else "") + "\n"
-    md.write_text(text)
+    md.write_text(text, encoding="utf-8")
 
 
 def create_brand(name, desc=""):
@@ -73,7 +77,7 @@ def create_brand(name, desc=""):
         return slug, f"A brand called {name} already exists"
     desc = re.sub(r"\s+", " ", str(desc or "")).strip()[:400]
     (BRANDS / slug).mkdir(parents=True)
-    (BRANDS / slug / "brand.md").write_text(f"# {name}\n\n" + (f"{desc}\n\n" if desc else "") + "## Profiles to watch\n\n")
+    (BRANDS / slug / "brand.md").write_text(f"# {name}\n\n" + (f"{desc}\n\n" if desc else "") + "## Profiles to watch\n\n", encoding="utf-8")
     return slug, None
 
 
@@ -83,19 +87,19 @@ def rename_brand(slug, name):
     if not name:
         return "Give the brand a name"
     md = BRANDS / slug / "brand.md"
-    lines = md.read_text().splitlines()
+    lines = md.read_text(encoding="utf-8").splitlines()
     i = next((n for n, l in enumerate(lines) if l.startswith("# ")), None)
     if i is None:
         lines.insert(0, f"# {name}")
     else:
         lines[i] = f"# {name}"
-    md.write_text("\n".join(lines) + "\n")
+    md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return None
 
 
 def run_account(jid, slug, url):
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "scan-profile.py"), slug, url],
-                       capture_output=True, text=True, cwd=ROOT, timeout=900)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT, timeout=900)
     rebuild()
     JOBS[jid] = {"status": "done" if r.returncode == 0 else "failed", "log": (r.stdout + r.stderr).strip()[-1500:]}
 

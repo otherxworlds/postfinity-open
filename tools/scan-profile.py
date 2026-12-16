@@ -25,6 +25,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):  # print UTF-8 everywhere, Windows included (captions have emoji)
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = Path(__file__).resolve().parent.parent
 KEEP = ["id", "url", "title", "view_count", "like_count", "comment_count", "repost_count", "save_count",
         "timestamp", "upload_date", "duration", "track", "artists"]
@@ -52,7 +56,7 @@ def platform_and_handle(url):
 
 
 def ytdlp_json(args):
-    r = subprocess.run(["yt-dlp", *args], capture_output=True, text=True)
+    r = subprocess.run(["yt-dlp", "--encoding", "utf-8", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "yt-dlp failed")
     return json.loads(r.stdout)
@@ -207,7 +211,7 @@ def main():
     a = ap.parse_args()
 
     if a.from_json:
-        posts = json.loads(Path(a.from_json).read_text())
+        posts = json.loads(Path(a.from_json).read_text(encoding="utf-8"))
         platform, handle = a.platform, (a.profile or Path(a.from_json).stem)
     elif a.url:
         platform, handle = platform_and_handle(a.url)
@@ -222,8 +226,8 @@ def main():
     out = brand_dir / "scans" / f"{platform}-{handle}" / now.strftime("%Y-%m-%d")
     out.mkdir(parents=True, exist_ok=True)
     save_thumbs(posts, out / "thumbs", a.top)
-    (out / "posts.json").write_text(json.dumps(posts, indent=1, ensure_ascii=False))
-    (out / "report.md").write_text(report(posts, "@" + handle.lstrip("@"), platform, a.days, a.top, now))
+    (out / "posts.json").write_text(json.dumps(posts, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / "report.md").write_text(report(posts, "@" + handle.lstrip("@"), platform, a.days, a.top, now), encoding="utf-8")
     print(out / "report.md")
 
 

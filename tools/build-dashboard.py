@@ -25,7 +25,7 @@ def posted_ts(p):
 
 
 def parse_brand_md(path):
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     name = next((l[2:].strip() for l in lines if l.startswith("# ")), path.parent.name)
     desc = ""
@@ -81,7 +81,7 @@ def main():
             if not dates:
                 continue
             latest = dates[-1]
-            posts = [p for p in json.loads((latest / "posts.json").read_text()) if p.get("view_count") is not None]
+            posts = [p for p in json.loads((latest / "posts.json").read_text(encoding="utf-8")) if p.get("view_count") is not None]
             if not posts:
                 continue
             med = statistics.median(p["view_count"] for p in posts)
@@ -112,7 +112,7 @@ def main():
         brands.append({"slug": bdir.name, "name": name, "desc": desc, "accounts": accounts,
                        "instagram": instagram, "breakdowns": len(breakdowns)})
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text("window.DASH = " + json.dumps({"built": now, "brands": brands}, ensure_ascii=False) + ";\n")
+    OUT.write_text("window.DASH = " + json.dumps({"built": now, "brands": brands}, ensure_ascii=False) + ";\n", encoding="utf-8")
     n = sum(len(b["accounts"]) for b in brands)
     print(f"Dashboard data: {len(brands)} brands, {n} accounts -> {OUT.relative_to(ROOT)}")
 
