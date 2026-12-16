@@ -54,3 +54,9 @@ Each scan also writes a Markdown report to `brands/<brand>/scans/<platform>-<han
 
 Instagram profiles can't be read by yt-dlp. If you collect posts another way, pass them as JSON:
 `python3 tools/scan-profile.py BRAND --from-json posts.json --profile handle`.
+
+## License
+
+MIT: free to use, change and build on. See [LICENSE](LICENSE). The PostFinity name and logo aren't covered by the license.
+
+Built something on it? Tell us. We'd love to feature it.
