@@ -16,8 +16,11 @@ collect them another way and pass --from-json (a list of objects with url, title
 view_count, like_count, comment_count, timestamp or upload_date, duration).
 """
 import argparse
+import filecmp
 import json
+import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -173,6 +176,79 @@ def report(posts, profile, platform, days, top, now):
     return "\n".join(lines)
 
 
+COVER_WIDTH = 480       # pixels; the dashboard shows covers smaller than this
+COVER_BIG = 150_000     # bytes; a cover above this is worth shrinking
+
+
+def is_cover(f):
+    return f.is_file() and f.stat().st_size >= 1000
+
+
+def shrink_cover(f):
+    """Make a large cover COVER_WIDTH wide (platforms send up to 15 MB). It stays as it is if that doesn't work."""
+    size = f.stat().st_size
+    if size < COVER_BIG:
+        return
+    tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
+    try:
+        if shutil.which("ffmpeg"):
+            cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(f), "-frames:v", "1", "-vf", f"scale='min({COVER_WIDTH},iw)':-2",
+                   "-c:v", "mjpeg", "-q:v", "4", "-f", "image2", "-update", "1", str(tmp)]
+        elif shutil.which("sips"):  # every Mac has it
+            r = subprocess.run(["sips", "-g", "pixelWidth", str(f)], capture_output=True, text=True, timeout=60)
+            m = re.search(r"pixelWidth: (\d+)", r.stdout)
+            if not m or int(m.group(1)) <= COVER_WIDTH:
+                return
+            cmd = ["sips", "-s", "format", "jpeg", "-s", "formatOptions", "75", "--resampleWidth", str(COVER_WIDTH),
+                   str(f), "--out", str(tmp)]
+        else:
+            return
+        r = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+        if r.returncode == 0 and is_cover(tmp) and tmp.stat().st_size < size * 0.7:
+            os.replace(tmp, f)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def share_cover(src, dst):
+    """Make dst the same file as src, so both take the space of one. A disk without links gets a copy."""
+    tmp = dst.with_name(f"{dst.name}.{os.getpid()}.tmp")
+    try:
+        try:
+            os.link(src, tmp)
+        except OSError:
+            if dst.exists() and filecmp.cmp(src, dst, shallow=False):
+                return
+            shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+    except OSError:
+        pass  # dst is in use (Windows): the next scan does it
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def tidy_covers(account_dir):
+    """Keep one small cover per post: the newest, shared by every daily scan of this account that shows the post."""
+    days = {}
+    for f in account_dir.glob("*/thumbs/*.jpg"):
+        days.setdefault(f.name, []).append(f)
+
+    def tidy(files):
+        files.sort(key=lambda f: f.parent.parent.name, reverse=True)
+        keep = next((f for f in files if is_cover(f)), None)
+        if not keep:
+            return
+        shrink_cover(keep)
+        for f in files:
+            if not os.path.samefile(f, keep):
+                share_cover(keep, f)
+
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(tidy, days.values()))
+
+
 def save_thumbs(posts, folder, top):
     """Download covers for the posts the report and dashboard show (cover links expire)."""
     viewed = [p for p in posts if p.get("view_count") is not None and p.get("cover")]
@@ -191,6 +267,8 @@ def save_thumbs(posts, folder, top):
             r = subprocess.run(["curl", "-fsSL", "--max-time", "20", "-o", str(f), p["cover"]])
             if r.returncode != 0:
                 f.unlink(missing_ok=True)
+            elif f.exists():
+                shrink_cover(f)
         if f.exists():
             p["thumb"] = f"thumbs/{f.name}"
 
@@ -226,6 +304,7 @@ def main():
     out = brand_dir / "scans" / f"{platform}-{handle}" / now.strftime("%Y-%m-%d")
     out.mkdir(parents=True, exist_ok=True)
     save_thumbs(posts, out / "thumbs", a.top)
+    tidy_covers(out.parent)
     (out / "posts.json").write_text(json.dumps(posts, indent=1, ensure_ascii=False), encoding="utf-8")
     (out / "report.md").write_text(report(posts, "@" + handle.lstrip("@"), platform, a.days, a.top, now), encoding="utf-8")
     print(out / "report.md")
